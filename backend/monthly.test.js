@@ -9,11 +9,12 @@ test('A legacy September-created profile with an August payment belongs in Augus
   assert.equal(activeInMonth(withLegacyAdmission(student, []), '2026-08'), false);
   assert.equal(withLegacyAdmission({ ...student, admissionDate: '2026-09-01' }, payments).admissionDate, '2026-09-01');
 });
-test('Removing from August preserves September and restoring preserves other months', () => {
+test('Removing from August keeps the student out of September and later months', () => {
   const student = { id: '1', admissionDate: '2026-08-01' };
   const exclusions = [{ studentId: '1', month: '2026-08' }];
   assert.equal(activeInMonth(student, '2026-08', exclusions), false);
-  assert.equal(activeInMonth(student, '2026-09', exclusions), true);
+  assert.equal(activeInMonth(student, '2026-09', exclusions), false);
+  assert.equal(activeInMonth(student, '2027-01', exclusions), false);
   assert.equal(activeInMonth(student, '2026-08', []), true);
 });
 test('Growth reports monthly net changes and quarter/year closing counts without future months', () => {
@@ -22,11 +23,11 @@ test('Growth reports monthly net changes and quarter/year closing counts without
   assert.equal(report.monthly.length, 9);
   assert.equal(report.monthly[7].total, 0);
   assert.equal(report.monthly[7].removed, 1);
-  assert.equal(report.monthly[8].total, 2);
-  assert.equal(report.monthly[8].added, 2);
-  assert.equal(report.quarterly[2].change, 1);
-  assert.equal(report.yearly.total, 2);
-  assert.equal(report.yearly.change, 2);
+  assert.equal(report.monthly[8].total, 1);
+  assert.equal(report.monthly[8].added, 1);
+  assert.equal(report.quarterly[2].change, 0);
+  assert.equal(report.yearly.total, 1);
+  assert.equal(report.yearly.change, 1);
 });
 test('September admission never appears in August, but appears from September onwards', () => {
   const student = { admissionDate: '2026-09-15' };

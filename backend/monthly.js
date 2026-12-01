@@ -7,7 +7,9 @@ function withLegacyAdmission(student, payments) {
   return { ...student, admissionDate: dates[0] };
 }
 const enrolledInMonth = (student, month) => !!admissionDate(student) && admissionDate(student).slice(0, 7) <= month;
-const activeInMonth = (student, month, exclusions = []) => enrolledInMonth(student, month) && !exclusions.some(e => e.studentId === student.id && e.month === month);
+// A removal is effective from its selected month onward. The profile and all
+// historical records remain intact, but it must not silently reappear later.
+const activeInMonth = (student, month, exclusions = []) => enrolledInMonth(student, month) && !exclusions.some(e => e.studentId === student.id && validMonth(e.month) && e.month <= month);
 function growthReport(students, exclusions, year, throughMonth) {
   const count = month => students.filter(s => activeInMonth(s, month, exclusions)).length;
   const monthly = Array.from({ length: 12 }, (_, i) => {

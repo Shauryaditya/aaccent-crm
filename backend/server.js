@@ -123,7 +123,7 @@ app.get('/api/students', async (req, res) => {
         });
       }
 
-      const { data: exclusions, error: exclusionError } = await supabase.from('student_month_exclusions').select('*').eq('month', month);
+      const { data: exclusions, error: exclusionError } = await supabase.from('student_month_exclusions').select('*').lte('month', month);
       if (exclusionError) return res.status(500).json({ error: exclusionError.message });
       const mergedStudents = students.map(student => withLegacyAdmission(student, payments || [])).filter(student => activeInMonth(student, month, exclusions)).map(student => {
         const payment = paymentMap[student.id];
@@ -280,7 +280,7 @@ app.put('/api/students/:id/payment', async (req, res) => {
     }
 
     if (!enrolledInMonth(await legacyStudent(student), month)) return res.status(400).json({ error: 'Payments cannot be recorded before admission.' });
-    const { data: excluded, error: excludedError } = await supabase.from('student_month_exclusions').select('studentId').eq('studentId', id).eq('month', month).maybeSingle();
+    const { data: excluded, error: excludedError } = await supabase.from('student_month_exclusions').select('studentId').eq('studentId', id).lte('month', month).limit(1).maybeSingle();
     if (excludedError) return res.status(500).json({ error: excludedError.message });
     if (excluded) return res.status(400).json({ error: 'Restore the student in this month before recording payment.' });
 
@@ -347,7 +347,7 @@ app.put('/api/students/:id/payment', async (req, res) => {
   }
 });
 
-// Removal affects only the selected month; profiles and payment history are preserved.
+// Removal takes effect from the selected month onward; profiles and payment history are preserved.
 app.delete('/api/students/:id', async (req, res) => {
   const { id } = req.params;
   const { month } = req.query;
@@ -384,14 +384,21 @@ app.get('/api/student-growth', async (req, res) => {
 
 app.get('/api/student-month-removals', async (req, res) => {
   if (!validMonth(req.query.month)) return res.status(400).json({ error: 'Invalid month.' });
-  const { data, error } = await supabase.from('student_month_exclusions').select('studentId,students(id,name,class)').eq('month', req.query.month);
+  const { data, error } = await supabase.from('student_month_exclusions').select('studentId,month,students(id,name,class)').lte('month', req.query.month).order('month', { ascending: true });
   if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
+  const seen = new Set();
+  res.json(data.filter(row => {
+    if (seen.has(row.studentId)) return false;
+    seen.add(row.studentId);
+    return true;
+  }));
 });
 
 app.put('/api/students/:id/restore-month', async (req, res) => {
   if (!validMonth(req.body.month)) return res.status(400).json({ error: 'Invalid month.' });
-  const { error } = await supabase.from('student_month_exclusions').delete().eq('studentId', req.params.id).eq('month', req.body.month);
+  // Restore the effective removal that applies to this month and any duplicate
+  // removal markers up to it. Older payment/profile records stay untouched.
+  const { error } = await supabase.from('student_month_exclusions').delete().eq('studentId', req.params.id).lte('month', req.body.month);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ success: true });
 });
@@ -406,7 +413,7 @@ app.get('/api/teacher-salaries', async (req, res) => {
       supabase.from('students').select('*'), supabase.from('payments').select('*')
     ]);
     if (studentError || paymentError) return res.status(500).json({ error: (studentError || paymentError).message });
-    const { data: exclusions, error: exclusionError } = await supabase.from('student_month_exclusions').select('*').eq('month', month);
+    const { data: exclusions, error: exclusionError } = await supabase.from('student_month_exclusions').select('*').lte('month', month);
     if (exclusionError) return res.status(500).json({ error: exclusionError.message });
     const profiles = students.map(s => withLegacyAdmission(s, payments));
     const entries = data.filter(entry => profiles.some(s => s.id === entry.studentId && activeInMonth(s, month, exclusions))).map(entry => {
@@ -428,7 +435,7 @@ app.post('/api/teacher-salaries', async (req, res) => {
     const { data: student, error: studentError } = await supabase.from('students').select('*').eq('id', studentId).single();
     if (studentError || !student) return res.status(404).json({ error: 'Student not found.' });
     if (!enrolledInMonth(await legacyStudent(student), month)) return res.status(400).json({ error: 'Classes cannot be recorded before admission.' });
-    const { data: excluded, error: exclusionError } = await supabase.from('student_month_exclusions').select('studentId').eq('studentId', studentId).eq('month', month).maybeSingle();
+    const { data: excluded, error: exclusionError } = await supabase.from('student_month_exclusions').select('studentId').eq('studentId', studentId).lte('month', month).limit(1).maybeSingle();
     if (exclusionError) return res.status(500).json({ error: exclusionError.message });
     if (excluded) return res.status(400).json({ error: 'Student is removed from this month.' });
     if (!eligibleTeachers(student.class, subject).some(t => t.id === teacherId)) return res.status(400).json({ error: 'Teacher does not teach this subject and class.' });

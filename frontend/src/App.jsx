@@ -243,9 +243,9 @@ export default function App() {
           onSave={handleSaveStudent}
         />
       )}
-      {removal && <AlertDialog title="Remove from this month?" confirmLabel="Remove from this month" danger busy={removing} error={removalError} onClose={() => setRemoval(null)} onConfirm={confirmRemoval}>
-        <p>Remove <strong>{removal.name}</strong> from <strong>{new Date(`${removal.month}-01T12:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong> only?</p>
-        <p>Their other months and payment history will remain saved. You can restore them from the removed students list.</p>
+      {removal && <AlertDialog title="Remove from this month onward?" confirmLabel="Remove going forward" danger busy={removing} error={removalError} onClose={() => setRemoval(null)} onConfirm={confirmRemoval}>
+        <p>Remove <strong>{removal.name}</strong> from <strong>{new Date(`${removal.month}-01T12:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong> onward?</p>
+        <p>Their profile, previous months, and payment history will remain saved. They will stay out of future months until restored.</p>
       </AlertDialog>}
       {notice && <AlertDialog title="Student update" onClose={() => setNotice('')}>{notice}</AlertDialog>}
       {logoutOpen && <AlertDialog title="Log out?" confirmLabel="Log out" onConfirm={confirmLogout} onClose={() => setLogoutOpen(false)}>End your administrator session?</AlertDialog>}

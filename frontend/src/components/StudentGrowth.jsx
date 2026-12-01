@@ -81,9 +81,9 @@ export function MonthRemovals({ apiBaseUrl, month, students, onRefreshStudents }
 
   return <div className="month-removals">
     {error && <p role="alert" className="salary-error">{error}</p>}
-    <details><summary>Removed from {month} only ({removed.length})</summary>
-      {removed.length === 0 && !error && <p>No students were removed from this month. If a student is missing, check their admission date.</p>}
-      {removed.map(row => <div className="removed-student" key={row.studentId}><span>{row.students?.name} · {row.students?.class}</span><button className="btn btn-secondary" disabled={busy} onClick={() => restore(row.studentId)}>Restore to this month</button></div>)}
+    <details><summary>Removed from {month} onward ({removed.length})</summary>
+      {removed.length === 0 && !error && <p>No students are removed from this month onward. If a student is missing, check their admission date.</p>}
+      {removed.map(row => <div className="removed-student" key={row.studentId}><span>{row.students?.name} · {row.students?.class} <small>(from {row.month})</small></span><button className="btn btn-secondary" disabled={busy} onClick={() => restore(row.studentId)}>Restore from this month onward</button></div>)}
     </details>
   </div>;
 }
